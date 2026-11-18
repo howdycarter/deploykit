@@ -1,0 +1,10 @@
+# DeployKit ignores
+node_modules/
+dist/
+.DS_Store
+
+# NEVER ignore the /.kiro directory.
+# Kiroween rules: the repo must contain /.kiro at the root showing specs,
+# hooks, and steering. Gitignoring it can disqualify the submission.
+!.kiro/
+!.kiro/**
