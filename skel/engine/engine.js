@@ -294,6 +294,7 @@ export class Session {
     if (!this.storage) return;
     this.storage.write(this._key(), JSON.stringify({
       state: this.state, index: this.index, records: this.records,
+      items: this.items.map(i => i.id),
       startedAt: this.startedAt, finishedAt: this.finishedAt,
       advancedPastEnd: !!this._advancedPastEnd,
     }));
@@ -316,7 +317,13 @@ export class Session {
     const raw = opts.storage.read(`deploykit.${pack.appId}.session.${opts.mode || 'learn'}`);
     if (!raw) return null;
     let data; try { data = JSON.parse(raw); } catch { return null; }
-    const s = new Session(pack, opts);
+    // The saved session carries its own item list: a review session cannot
+    // be constructed from the pack alone (its items are the due subset),
+    // and every mode must resume in the order it was saved in, not a
+    // fresh shuffle.
+    const s = new Session(pack, { ...opts, itemIds: data.items });
+    s.items = (data.items || []).map(id => pack.items.find(i => i.id === id)).filter(Boolean);
+    if (s.items.length === 0) return null;
     s.state = data.state; s.index = data.index; s.records = data.records;
     s.startedAt = data.startedAt; s.finishedAt = data.finishedAt;
     s._advancedPastEnd = !!data.advancedPastEnd;

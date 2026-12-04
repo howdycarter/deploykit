@@ -182,6 +182,21 @@ test('a failed boss is completable today even when the only miss is queued for t
   assert.ok(due.length > 0, 'a review cycle must be completable the same day');
 });
 
+test('restore never throws: no saved review session returns null, a saved one restores its items', () => {
+  const storage = memStorage();
+  assert.equal(Session.restore(onsitePack, { mode: 'review', storage, now }), null);
+  assert.equal(Session.restore(onsitePack, { mode: 'boss', storage, now }), null);
+  // Save a review session, then restore it: the due-subset items come back.
+  const progress = Session.loadProgress(storage, 'client-simulation');
+  progress.review = { 'os-01': { dueAt: clock, stage: 0 } };
+  storage.write('deploykit.client-simulation.progress', JSON.stringify(progress));
+  const review = new Session(onsitePack, { mode: 'review', itemIds: ['os-01'], storage, now, rand: () => 0.42 });
+  review.start();
+  const restored = Session.restore(onsitePack, { mode: 'review', storage, now });
+  assert.ok(restored);
+  assert.deepEqual(restored.items.map(i => i.id), ['os-01']);
+});
+
 test('validator refuses unknown types, numeric ids, string budgets, and null items', () => {
   const mutate = (fn) => { const p = JSON.parse(JSON.stringify(codePack)); fn(p); return validatePack(p); };
   assert.ok(mutate(p => { p.items[0].type = 'essay'; }).some(e => e.includes('type')));
