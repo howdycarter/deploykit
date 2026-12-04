@@ -85,11 +85,25 @@ property-style testing with a fixed seed so failures reproduce exactly.
   scaffold, LICENSE (MIT).
 - Dec 3, 2026 — implementation commit: skeleton engine (`skel/engine/`),
   shared accessible UI (`skel/ui/`), both applications with validated
-  content packs, test suite (12 tests, all passing), pack builder tool.
-- Dec 3, 2026 — independent review: ChatGPT/Codex (separate session, given
-  the spec and the finished code, not the build history) — verdict and
-  findings recorded in the pursuit record; every material finding was
-  either fixed and re-verified or is named in the submission notes.
+  content packs, test suite, pack builder tool.
+- Dec 3, 2026 — independent review: ChatGPT/Codex (separate sessions on
+  the team's Mac Mini, given the specs and the code, not the build
+  history) audited the build in five passes. The first verdict was NOT
+  ALIGNED with eight findings (boss retry skipping the required review,
+  refresh losing the in-progress run, a failed boss that could leave no
+  completable review, late answers scoring, a review restart that threw,
+  a validator accepting schema-invalid packs, a gate pooled across
+  tracks, missing timer-extend and post-round self-rating). All eight
+  were fixed and regression-tested; later passes closed three
+  refinements (same-day review availability, timer controls racing the
+  deadline, session-restore crashes including saves from earlier
+  builds). Fifth-pass verdict: **ALIGNED** — 20/20 tests passing in the
+  reviewer's own run. A Claude review seat was attempted and is
+  recorded as unavailable (CLI installed on the Mini, not logged in),
+  so this build's consensus bench was builder + Codex.
 - Dec 3, 2026 — end-to-end verification: scripted browser runs complete
-  both apps (learn run → gate unlock → boss cleared) locally and against
-  the deployed GitHub Pages URLs.
+  both apps (learn run → gate unlock → boss cleared) against the exact
+  shipped files served locally, plus a keyboard-only walkthrough. The
+  deployed GitHub Pages URLs serve byte-identical files (verified by
+  fetch); the build sandbox's browser cannot reach public URLs, so the
+  live click-through is the one check left to the reader's own browser.
