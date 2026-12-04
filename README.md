@@ -14,8 +14,8 @@ Accessibility is part of the skeleton contract: WCAG 2.2 AA defaults, full keybo
 
 | App | Folder | What it is |
 |---|---|---|
-| **Read the Room, Read the Code** | `apps/code-reading/` | Code-reading challenges for engineers moving into forward deployed work: React, TypeScript, Python, APIs & Systems, LLM Systems. Read unfamiliar code, predict what it does, spot what breaks. |
-| **Onsite: The Client Simulation** | `apps/client-simulation/` | Client-simulation challenges on the same engine: triage a panicked stakeholder request, catch the wrong assumption, choose the next move under time pressure. FDE Judgment and Interview Prep packs, scenario rules, a different skin. |
+| **Read the Room, Read the Code** | `apps/code-reading/` | Code-reading challenges for engineers moving into forward deployed work. Shipped run: TypeScript + APIs & Systems — read unfamiliar code, predict what it does, spot what breaks. Boss: the webhook that never arrives. |
+| **Onsite: The Client Simulation** | `apps/client-simulation/` | Client-simulation challenges on the same engine: one pilot client, five decisions under constraint, a written consequence for every choice. FDE Judgment + Interview Prep content, scenario rules, a different skin. Boss: the panel interview. |
 
 Same bones. Two genuinely different applications: different content packs, different rule emphasis, different UI.
 
@@ -33,12 +33,19 @@ The challenge content was adapted from the author's pre-existing FDE (forward de
 
 ## Run it
 
-Each app is a static site. Serve its folder with any static file server, e.g.:
+The whole repo is one static site — the apps import the shared skeleton from
+`/skel/`, so serve the repo root, not an app folder:
 
 ```
-npx serve apps/code-reading
-npx serve apps/client-simulation
+npm run serve        # or: npx serve . 
 ```
+
+Then open `/` for the landing page, `/apps/code-reading/` for App 1, and
+`/apps/client-simulation/` for App 2. No build step, no backend, no accounts:
+progress lives in your browser's local storage.
+
+Checks: `npm test` (engine invariants, including the 4-of-5 boss gate) and
+`npm run validate` (both content packs against the pack contract).
 
 ## License
 

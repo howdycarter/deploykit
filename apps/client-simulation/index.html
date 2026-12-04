@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Onsite: The Client Simulation — DeployKit</title>
+<link rel="stylesheet" href="../../skel/ui/shell.css">
+<link rel="stylesheet" href="./skin.css">
+</head>
+<body>
+<a class="dk-skip" href="#main">Skip to the simulation</a>
+<div id="app"></div>
+<noscript><p>This app needs JavaScript — the simulation runs entirely on your device.</p></noscript>
+<script type="module">
+  import { mountApp } from '../../skel/ui/ui.js';
+  mountApp(document.getElementById('app'), {
+    appId: 'client-simulation',
+    packUrl: './pack.json',
+    eyebrow: 'DeployKit · App 2 · Client simulation',
+    title: 'Onsite: The Client Simulation',
+    lede: 'One pilot client, five decisions, and the consequences that follow each one. This is the other half of forward deployed work: judgment in the room, under constraint, with the client watching.',
+  });
+</script>
+</body>
+</html>

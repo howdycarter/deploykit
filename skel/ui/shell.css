@@ -1,0 +1,78 @@
+/* DeployKit shared shell — every skin starts here.
+   Accessibility contract: /.kiro/steering/accessibility.md */
+:root {
+  --ink: #14213d;
+  --paper: #ffffff;
+  --accent: #0a2a58;
+  --accent-ink: #ffffff;
+  --muted: #4a5568;
+  --line: #c9d2e0;
+  --good: #067647;
+  --bad: #b42318;
+  --card: #f4f6fa;
+  --code-bg: #0e1a2e;
+  --code-ink: #e8eefb;
+  --focus: #e40020;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; color: var(--ink); background: var(--paper);
+  font-family: "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
+  line-height: 1.55;
+}
+.dk-skip {
+  position: absolute; left: -999px; top: 0; background: var(--accent); color: var(--accent-ink);
+  padding: 12px 16px; z-index: 10;
+}
+.dk-skip:focus { left: 0; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.dk-main { max-width: 760px; margin: 0 auto; padding: 24px 20px 64px; }
+.dk-eyebrow { text-transform: uppercase; letter-spacing: .08em; font-size: .8rem; color: var(--muted); font-weight: 700; }
+.dk-lede { font-size: 1.15rem; }
+.dk-card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin: 20px 0; }
+.dk-btn {
+  display: inline-block; min-height: 44px; padding: 10px 18px; margin: 6px 8px 6px 0;
+  border-radius: 10px; border: 2px solid var(--accent); background: var(--paper); color: var(--accent);
+  font: inherit; font-weight: 700; cursor: pointer; text-decoration: none;
+}
+.dk-btn-primary { background: var(--accent); color: var(--accent-ink); }
+.dk-btn-boss { border-color: var(--bad); color: var(--bad); }
+.dk-btn-sm { min-height: 36px; padding: 4px 12px; font-size: .9rem; }
+.dk-btn:disabled { opacity: .45; cursor: not-allowed; }
+.dk-btn .dk-note { font-weight: 400; font-size: .85em; }
+.dk-status { border-left: 4px solid var(--accent); padding: 10px 14px; background: var(--card); margin: 16px 0; }
+.dk-status-good { border-left-color: var(--good); }
+.dk-progress { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; margin-bottom: 16px; }
+.dk-progress-bar { height: 100%; background: var(--accent); }
+.dk-prompt { font-size: 1.15rem; font-weight: 600; }
+.dk-code {
+  background: var(--code-bg); color: var(--code-ink); border-radius: 10px; padding: 16px;
+  overflow-x: auto; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: .92rem; line-height: 1.5;
+}
+.dk-fieldset { border: 0; padding: 0; margin: 20px 0; }
+.dk-fieldset legend { font-weight: 700; margin-bottom: 8px; padding: 0; }
+.dk-choice {
+  display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--line); border-radius: 10px;
+  padding: 12px 14px; margin: 8px 0; cursor: pointer; min-height: 44px;
+}
+.dk-choice:hover { border-color: var(--accent); }
+.dk-choice input { margin-top: 4px; width: 20px; height: 20px; flex: none; }
+.dk-conf { display: flex; gap: 8px; flex-wrap: wrap; }
+.dk-conf .dk-choice { flex: 1; min-width: 130px; }
+.dk-actions { margin: 16px 0; }
+.dk-hint { border: 1px dashed var(--accent); border-radius: 10px; padding: 12px 14px; margin: 12px 0; }
+.dk-timer { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 12px 0; color: var(--muted); }
+.dk-live { min-height: 1.2em; color: var(--muted); }
+.dk-check { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.dk-check input { width: 20px; height: 20px; flex: none; }
+.dk-constraint { border-left: 4px solid var(--bad); padding: 4px 14px; margin: 16px 0; background: var(--card); }
+.dk-scoreboard { display: flex; gap: 28px; margin: 20px 0; }
+.dk-scoreboard > div { display: flex; flex-direction: column; }
+.dk-num { font-size: 2rem; font-weight: 800; }
+.dk-foot { margin-top: 32px; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}
+@media (prefers-color-scheme: dark) {
+  :root { --ink: #e8eefb; --paper: #101623; --card: #182238; --line: #33456b; --muted: #a8b6cf; --accent: #8fb0e6; --accent-ink: #0e1a2e; }
+}

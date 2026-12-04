@@ -1,0 +1,4 @@
+/* App 1 skin — the reading room: quiet, mono-forward, code first. */
+:root { --accent: #0a2a58; --focus: #b54708; }
+.dk-prompt { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 1.05rem; }
+.dk-choice span { font-size: 1.02rem; }

@@ -1,0 +1,231 @@
+{
+  "schemaVersion": 1,
+  "packId": "onsite-core",
+  "packVersion": "1.0.0",
+  "appId": "client-simulation",
+  "title": "Onsite: The Client Simulation — One Pilot, Five Decisions",
+  "items": [
+    {
+      "id": "os-01",
+      "sourceId": "corpus:interview-prep-scope-a-poc-under-a-clock",
+      "role": "core",
+      "type": "quiz",
+      "track": "Interview Prep",
+      "prompt": "POC SCOPING (72%) — a customer gives you a vague problem (“our onboarding is slow”) and 5 days. What do you build?",
+      "code": null,
+      "choices": [
+        {
+          "id": "a",
+          "text": "The full onboarding platform, fast"
+        },
+        {
+          "id": "b",
+          "text": "One measurable slice: instrument the current flow on day 1, ship the single worst bottleneck as a working POC by day 4, define success as a number the customer agreed on day 1 — and write down what you deliberately skipped"
+        },
+        {
+          "id": "c",
+          "text": "A slide deck about onboarding"
+        },
+        {
+          "id": "d",
+          "text": "Whatever the loudest stakeholder asked for in the kickoff"
+        }
+      ],
+      "answerId": "b",
+      "hint": "Measure, slice, agree the number, name the cuts. That is a 5-day POC.",
+      "explanation": "Ambiguous-problem scoping (70% of postings) is a discipline: measure first, cut scope to one provable slice, agree the success metric before building, and make the cuts explicit. A POC that tries to be the product proves nothing in 5 days; a POC with a number attached proves value — the outcome framing 56% of postings name.",
+      "constraint": "Five days, a vague problem, and a sponsor who wants a number.",
+      "consequences": {
+        "a": "Day 5 arrives with half a platform and nothing measurable. The sponsor kills the pilot.",
+        "b": "The client gets one working slice against a number they agreed to. The pilot earns its extension.",
+        "c": "Polished slides, no evidence. The room nods and nothing changes on the floor.",
+        "d": "You ship the loudest voice’s feature. The actual bottleneck is still there, now with a witness."
+      }
+    },
+    {
+      "id": "os-02",
+      "sourceId": "corpus:interview-prep-run-the-customer-room",
+      "role": "core",
+      "type": "quiz",
+      "track": "Interview Prep",
+      "prompt": "STAKEHOLDERS (98%) — the executive sponsor wants speed, the end users want the old workflow untouched, and IT wants a security review first. Your move?",
+      "code": null,
+      "choices": [
+        {
+          "id": "a",
+          "text": "Side with the sponsor — they sign the contract"
+        },
+        {
+          "id": "b",
+          "text": "Name the conflict out loud, sequence it: security review gates the build, users co-design the one workflow that changes, sponsor gets a dated checkpoint — and write the trade-off down where all three can see it"
+        },
+        {
+          "id": "c",
+          "text": "Build quietly and reveal it finished"
+        },
+        {
+          "id": "d",
+          "text": "Escalate to sales"
+        }
+      ],
+      "answerId": "b",
+      "hint": "Surface the conflict, sequence the constraints, publish the trade-off.",
+      "explanation": "Stakeholder handling at 98% frequency is the job’s constant. The FDE move is not choosing a winner; it is making constraints, sequence, and trade-offs explicit and shared — journey maps and service blueprints are literally tools for this, which is the designer’s head start.",
+      "constraint": "Sponsor wants speed, users want no change, IT wants a security review first.",
+      "consequences": {
+        "a": "You build fast and IT freezes the launch. Speed bought you a standoff.",
+        "b": "The conflict is named, sequenced, and written down. Each party can see what they got and what it cost.",
+        "c": "Users find a finished tool they never agreed to. Adoption is zero and trust is spent.",
+        "d": "Sales promises a date nobody staffed. The room stops believing your checkpoints."
+      }
+    },
+    {
+      "id": "os-03",
+      "sourceId": "corpus:fde-judgment-define-an-epic-correctly",
+      "role": "core",
+      "type": "quiz",
+      "track": "FDE Judgment",
+      "prompt": "What is an epic, actually?",
+      "code": null,
+      "choices": [
+        {
+          "id": "a",
+          "text": "A single feature"
+        },
+        {
+          "id": "b",
+          "text": "A large chunk of work that groups related stories inside an initiative"
+        },
+        {
+          "id": "c",
+          "text": "A design file"
+        },
+        {
+          "id": "d",
+          "text": "The final shipped release"
+        }
+      ],
+      "answerId": "b",
+      "hint": "An epic is a large chunk of work that groups stories — a container, not a feature.",
+      "explanation": "Epics are containers, not features. One epic might contain many stories that together deliver part of an initiative.",
+      "constraint": "The plan you inherit mixes features, chunks, and containers at one level.",
+      "consequences": {
+        "a": "Every feature floats alone. Nothing groups related work, so the whole falls apart between the pieces.",
+        "b": "Stories roll up into epics, epics into the initiative. The client can see scope at every level.",
+        "c": "A design file is not a work container. The plan still has no structure.",
+        "d": "A release is an event, not a plan. The chunks are still missing."
+      }
+    },
+    {
+      "id": "os-04",
+      "sourceId": "corpus:fde-judgment-separate-ease-from-enforcement",
+      "role": "core",
+      "type": "quiz",
+      "track": "FDE Judgment",
+      "prompt": "A teammate says: \"We added a skill, so everyone will build it correctly now.\" What is the flaw?",
+      "code": null,
+      "choices": [
+        {
+          "id": "a",
+          "text": "Skills are too slow"
+        },
+        {
+          "id": "b",
+          "text": "Ease is not enforcement — without an eval or test, nothing proves the right thing happened"
+        },
+        {
+          "id": "c",
+          "text": "Skills should be written in Python"
+        },
+        {
+          "id": "d",
+          "text": "There is no flaw"
+        }
+      ],
+      "answerId": "b",
+      "hint": "Making the right thing easier never proves it happened; only a check proves it.",
+      "explanation": "This is the guardrail from real teams: skills and templates help workflow, but evals, tests, and the coded system enforce the standard.",
+      "constraint": "A teammate declares the standard adopted because a skill now exists.",
+      "consequences": {
+        "a": "Speed was never the claim. The standard is still unproven either way.",
+        "b": "You ask what check would fail if the skill were ignored. Silence — so you add the eval before claiming adoption.",
+        "c": "The language the skill is written in proves nothing about whether anyone follows it.",
+        "d": "There is a flaw, and it is the missing proof: ease is not enforcement."
+      }
+    },
+    {
+      "id": "os-05",
+      "sourceId": "corpus:fde-judgment-place-ownership-where-it-scales",
+      "role": "core",
+      "type": "quiz",
+      "track": "FDE Judgment",
+      "prompt": "Who should own the components and evals — and what is your job as the FDE?",
+      "code": null,
+      "choices": [
+        {
+          "id": "a",
+          "text": "You alone, so nothing ships without you"
+        },
+        {
+          "id": "b",
+          "text": "The library team owns components and evals; you bridge product, design, and engineering and can check the code"
+        },
+        {
+          "id": "c",
+          "text": "Nobody — let each team improvise"
+        },
+        {
+          "id": "d",
+          "text": "Only the designer, in Figma"
+        }
+      ],
+      "answerId": "b",
+      "hint": "The library team owns the system; the FDE bridges the teams and can check the work.",
+      "explanation": "One person owning everything creates a bottleneck and a single point of failure. The library team owns the system and evals. You need to know the code well enough to check it and connect the teams — not to be the only holder of it.",
+      "constraint": "Every component and eval question is queuing on one person: you.",
+      "consequences": {
+        "a": "The queue becomes the roadmap. When you are out, the system stops.",
+        "b": "The library team owns the system; you bridge product, design, and engineering and can check the code. It scales past you.",
+        "c": "Improvisation in five directions. The design system forks by Friday.",
+        "d": "Ownership in one tool, held by one role, still leaves engineering and product unbridged."
+      }
+    },
+    {
+      "id": "os-boss",
+      "sourceId": "corpus:interview-prep-integrate-the-whole-corpus",
+      "role": "boss",
+      "type": "boss",
+      "track": "Interview Prep",
+      "prompt": "INTERVIEW BOSS — unaided, hints off. A panel asks: “Design a customer-facing AI feature: architecture, safety, and how you’ll know it works.” Which answer covers the corpus?",
+      "code": null,
+      "choices": [
+        {
+          "id": "a",
+          "text": "“Fine-tune a model on their data, ship it behind a feature flag, and watch user feedback.”"
+        },
+        {
+          "id": "b",
+          "text": "“Thin API integration into their stack within its rate limits; LLM for the language work with deterministic code around it; agent steps draft-only with human approval; a labelled eval set with a pass bar and zero-critical-failure veto set before launch; staged rollout with rollback; success stated as a business metric agreed with the customer.”"
+        },
+        {
+          "id": "c",
+          "text": "“Build a demo first and productionise whatever the customer likes.”"
+        },
+        {
+          "id": "d",
+          "text": "“Use the newest framework defaults and let the model self-evaluate.”"
+        }
+      ],
+      "answerId": "b",
+      "hint": "Integrate thin, bound the model, gate it with evals, roll out safely, measure the outcome.",
+      "explanation": "Every clause maps to a corpus frequency: integrations 84%, system design 58%, LLM judgment 52%, agents with guardrails 52%, evals with a real gate 44%, production ownership 100%, outcomes 56%. The distractors each fail a known screen: fine-tuning leads (2% outlier), demo-first skips production discipline, and self-evaluation is a check that cannot fail.",
+      "constraint": "Final call: the panel wants architecture, safety, and proof it works — in one answer.",
+      "consequences": {
+        "a": "Fine-tuning first, evidence later. The panel hears a demo plan, not a deployment plan.",
+        "b": "Integration inside their limits, deterministic guardrails, human approval on agent steps, an eval bar set before launch, and a business metric the customer agreed to. That is the whole job in one answer.",
+        "c": "A demo the customer likes is not a system their customers can rely on.",
+        "d": "Self-evaluating models and framework defaults are not a safety story. The panel writes that down."
+      }
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+/* App 2 skin — the client site: warmer, decision cards, consequence-led. */
+:root { --accent: #7a2e0e; --focus: #0a2a58; --card: #fdf6ef; --line: #e3cdb8; }
+.dk-choice { border-radius: 4px; border-left: 4px solid var(--line); }
+.dk-choice:hover { border-left-color: var(--accent); }
+.dk-prompt { font-size: 1.2rem; }
+@media (prefers-color-scheme: dark) {
+  :root { --card: #2a1c12; --line: #5c4030; --accent: #f0b48a; --accent-ink: #241408; }
+}

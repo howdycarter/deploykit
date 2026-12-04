@@ -1,0 +1,195 @@
+{
+  "schemaVersion": 1,
+  "packId": "code-reading-core",
+  "packVersion": "1.0.0",
+  "appId": "code-reading",
+  "title": "Read the Room, Read the Code — Core Run",
+  "items": [
+    {
+      "id": "cr-01",
+      "sourceId": "corpus:typescript-trace-values-line-by-line",
+      "role": "core",
+      "type": "predict",
+      "track": "TypeScript",
+      "prompt": "PREDICT — before you check: what is label after this runs?",
+      "code": "let count = 0;\ncount = count + 1;\nconst label = `Count: ${count}`;",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Count: 0"
+        },
+        {
+          "id": "b",
+          "text": "Count: 1"
+        },
+        {
+          "id": "c",
+          "text": "Count: count + 1"
+        },
+        {
+          "id": "d",
+          "text": "It throws an error"
+        }
+      ],
+      "answerId": "b",
+      "hint": "Trace in order: each line updates the value the next line reads.",
+      "explanation": "Trace it: count starts at 0, the second line replaces it with 0 + 1 = 1, and the template inserts that current value. Predicting before revealing is the retrieval attempt — guessing after seeing the answer teaches nothing.",
+      "decisiveLine": "const label = `Count: ${count}`; — the template reads the value count holds NOW, after line 2 replaced it."
+    },
+    {
+      "id": "cr-02",
+      "sourceId": "corpus:typescript-match-the-value-to-the-declared-type",
+      "role": "core",
+      "type": "quiz",
+      "track": "TypeScript",
+      "prompt": "This code has a type error. Where is it?",
+      "code": "const age: number = \"36\";\nconst name: string = \"Chris\";\nconst isReady: boolean = true;",
+      "choices": [
+        {
+          "id": "a",
+          "text": "name — it should be a number"
+        },
+        {
+          "id": "b",
+          "text": "age — a string is assigned to a number"
+        },
+        {
+          "id": "c",
+          "text": "isReady — true is not a boolean"
+        },
+        {
+          "id": "d",
+          "text": "There is no error"
+        }
+      ],
+      "answerId": "b",
+      "hint": "Quotes make a string, even when the characters look like a number.",
+      "explanation": "\"36\" in quotes is a string, even though it looks numeric. TypeScript will refuse it for a number slot. That refusal is the point — it catches the bug early.",
+      "decisiveLine": "const age: number = \"36\"; — the quotes make it a string; the declared type refuses it."
+    },
+    {
+      "id": "cr-03",
+      "sourceId": "corpus:typescript-check-a-use-against-the-contract",
+      "role": "core",
+      "type": "quiz",
+      "track": "TypeScript",
+      "prompt": "Which use of Card is valid?",
+      "code": "interface CardProps {\n  title: string;\n  subtitle?: string;\n  variant: \"primary\" | \"secondary\";\n}",
+      "choices": [
+        {
+          "id": "a",
+          "text": "<Card variant=\"primary\" />"
+        },
+        {
+          "id": "b",
+          "text": "<Card title=\"Hi\" variant=\"blue\" />"
+        },
+        {
+          "id": "c",
+          "text": "<Card title=\"Hi\" variant=\"secondary\" />"
+        },
+        {
+          "id": "d",
+          "text": "<Card title={42} variant=\"primary\" />"
+        }
+      ],
+      "answerId": "c",
+      "hint": "A valid use supplies every required prop, with the right type, and a value inside the union.",
+      "explanation": "title is present as a string, subtitle can be skipped because it is optional, and \"secondary\" is in the union. \"blue\" and 42 both break the contract.",
+      "decisiveLine": "title is required, subtitle? is optional, variant must stay inside the union."
+    },
+    {
+      "id": "cr-04",
+      "sourceId": "corpus:apis-systems-read-an-api-contract",
+      "role": "core",
+      "type": "quiz",
+      "track": "APIs & Systems",
+      "prompt": "A customer API returns 202 with a job_id, then POSTs the result to your webhook. What pattern is this, and why?",
+      "code": null,
+      "choices": [
+        {
+          "id": "a",
+          "text": "Synchronous request/response — the result is in the 202 body"
+        },
+        {
+          "id": "b",
+          "text": "Async job pattern — the work outlasts a request timeout, so the API acknowledges, works in the background, and calls back"
+        },
+        {
+          "id": "c",
+          "text": "A polling loop"
+        },
+        {
+          "id": "d",
+          "text": "An error — 202 means failure"
+        }
+      ],
+      "answerId": "b",
+      "hint": "202 + job_id + webhook = async job: acknowledge now, deliver later, plan for the callback that never comes.",
+      "explanation": "202 Accepted means “received, not finished.” Long work (document processing, LLM calls) cannot hold an HTTP request open, so the contract splits into submit → job_id → webhook callback. In a design interview, naming this pattern and its failure case (webhook never arrives → you need a status endpoint and a timeout) is the answer.",
+      "decisiveLine": "202 means accepted, not finished — the result arrives by webhook, not in the response body."
+    },
+    {
+      "id": "cr-05",
+      "sourceId": "corpus:apis-systems-design-an-integration-under-constraints",
+      "role": "core",
+      "type": "quiz",
+      "track": "APIs & Systems",
+      "prompt": "SYSTEM DESIGN — a customer wants an AI summary inside their existing ticketing tool. Their stack is closed, rate-limited to 100 req/min, and holds regulated data. What do you design FIRST?",
+      "code": null,
+      "choices": [
+        {
+          "id": "a",
+          "text": "The model choice and prompt"
+        },
+        {
+          "id": "b",
+          "text": "A thin integration: read via their API within the rate budget, process on your side, write back one field — with data-residency and audit logging decided before any LLM call"
+        },
+        {
+          "id": "c",
+          "text": "A full rebuild of their ticketing tool"
+        },
+        {
+          "id": "d",
+          "text": "A fine-tuning run on their tickets"
+        }
+      ],
+      "answerId": "b",
+      "hint": "Integrate thin, respect the limits and the data boundary, then argue about models.",
+      "explanation": "System design in 58% of postings means integrating into a stack you do not control. Constraints come first: API limits, where regulated data may travel, and what gets logged. Model and prompt are downstream — and fine-tuning is the corpus outlier (2%), not the opener.",
+      "decisiveLine": "Data residency and audit logging are decided before the first LLM call, not after."
+    },
+    {
+      "id": "cr-boss",
+      "sourceId": "corpus:apis-systems-read-an-api-contract-retest",
+      "role": "boss",
+      "type": "boss",
+      "track": "APIs & Systems",
+      "prompt": "The webhook for a job never arrives. What is the sound design response?",
+      "code": null,
+      "choices": [
+        {
+          "id": "a",
+          "text": "Assume success and show the result"
+        },
+        {
+          "id": "b",
+          "text": "Give up on the job"
+        },
+        {
+          "id": "c",
+          "text": "Poll the status endpoint with backoff, time out visibly, and let the user retry with the same idempotency key"
+        },
+        {
+          "id": "d",
+          "text": "Open a second webhook and hope"
+        }
+      ],
+      "answerId": "c",
+      "hint": "202 + job_id + webhook = async job: acknowledge now, deliver later, plan for the callback that never comes.",
+      "explanation": "Callbacks fail. A status endpoint, bounded polling, a visible timeout, and idempotent retry turn a silent hang into a recoverable state.",
+      "decisiveLine": "A missing webhook is a normal failure mode: poll status with backoff, time out visibly, retry idempotently."
+    }
+  ]
+}

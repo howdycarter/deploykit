@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Read the Room, Read the Code — DeployKit</title>
+<link rel="stylesheet" href="../../skel/ui/shell.css">
+<link rel="stylesheet" href="./skin.css">
+</head>
+<body>
+<a class="dk-skip" href="#main">Skip to the challenge</a>
+<div id="app"></div>
+<noscript><p>This app needs JavaScript — the challenge engine runs entirely on your device.</p></noscript>
+<script type="module">
+  import { mountApp } from '../../skel/ui/ui.js';
+  mountApp(document.getElementById('app'), {
+    appId: 'code-reading',
+    packUrl: './pack.json',
+    eyebrow: 'DeployKit · App 1 · Code reading',
+    title: 'Read the Room, Read the Code',
+    lede: 'Forward deployed work starts with reading code you did not write and saying, precisely, what it will do. Five challenges from TypeScript and APIs & Systems — then an incident boss, if you earn it unaided.',
+  });
+</script>
+</body>
+</html>
