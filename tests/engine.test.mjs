@@ -197,6 +197,22 @@ test('restore never throws: no saved review session returns null, a saved one re
   assert.deepEqual(restored.items.map(i => i.id), ['os-01']);
 });
 
+test('restore tolerates legacy saves written before the item list was persisted', () => {
+  const storage = memStorage();
+  // A third-build-era save: records and state, but no items field.
+  const legacy = {
+    state: 'active', index: 0, startedAt: clock, finishedAt: null, advancedPastEnd: false,
+    records: { 'os-01': { itemId: 'os-01', status: 'pending', assisted: false, xp: 0, confidence: null, selectedId: null, startedAt: clock, elapsedMs: null } },
+  };
+  storage.write('deploykit.client-simulation.session.review', JSON.stringify(legacy));
+  const restored = Session.restore(onsitePack, { mode: 'review', storage, now });
+  assert.ok(restored, 'legacy review save should restore, not throw');
+  assert.deepEqual(restored.items.map(i => i.id), ['os-01']);
+  storage.write('deploykit.client-simulation.session.learn', JSON.stringify({ ...legacy, records: { 'os-01': legacy.records['os-01'], 'os-02': { ...legacy.records['os-01'], itemId: 'os-02' } } }));
+  const restoredLearn = Session.restore(onsitePack, { mode: 'learn', storage, now });
+  assert.ok(restoredLearn);
+});
+
 test('validator refuses unknown types, numeric ids, string budgets, and null items', () => {
   const mutate = (fn) => { const p = JSON.parse(JSON.stringify(codePack)); fn(p); return validatePack(p); };
   assert.ok(mutate(p => { p.items[0].type = 'essay'; }).some(e => e.includes('type')));

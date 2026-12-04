@@ -320,9 +320,17 @@ export class Session {
     // The saved session carries its own item list: a review session cannot
     // be constructed from the pack alone (its items are the due subset),
     // and every mode must resume in the order it was saved in, not a
-    // fresh shuffle.
-    const s = new Session(pack, { ...opts, itemIds: data.items });
-    s.items = (data.items || []).map(id => pack.items.find(i => i.id === id)).filter(Boolean);
+    // fresh shuffle. Saves from older builds lack the item list; rebuild
+    // it from the record keys rather than throwing — restore must never
+    // take the app down with it.
+    const ids = (Array.isArray(data.items) && data.items.length)
+      ? data.items
+      : Object.keys(data.records || {});
+    let s;
+    try {
+      s = new Session(pack, { ...opts, itemIds: ids });
+    } catch { return null; }
+    s.items = ids.map(id => pack.items.find(i => i.id === id)).filter(Boolean);
     if (s.items.length === 0) return null;
     s.state = data.state; s.index = data.index; s.records = data.records;
     s.startedAt = data.startedAt; s.finishedAt = data.finishedAt;
