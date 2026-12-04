@@ -20,14 +20,22 @@ export function validatePack(pack) {
   }
   const ids = new Set();
   let bossCount = 0;
+  const ITEM_TYPES = ['quiz', 'predict', 'parsons', 'order', 'make', 'boss', 'completion']; // pack-schema.json enum
   for (const item of pack.items) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) { errors.push('pack: every item must be an object'); continue; }
     const at = `item ${item.id || '(no id)'}`;
-    if (!item.id) errors.push(`${at}: missing id`);
+    if (!isNonEmptyString(item.id)) errors.push(`${at}: id must be a non-empty string`);
     if (ids.has(item.id)) errors.push(`${at}: duplicate id`);
     ids.add(item.id);
     if (!['core', 'boss'].includes(item.role)) errors.push(`${at}: role must be core|boss`);
     if (item.role === 'boss') bossCount += 1;
-    if (!isNonEmptyString(item.type)) errors.push(`${at}: type must be a non-empty string`);
+    if (!ITEM_TYPES.includes(item.type)) errors.push(`${at}: type must be one of ${ITEM_TYPES.join(', ')}`);
+    if (item.timeSeconds !== undefined && !(typeof item.timeSeconds === 'number' && Number.isFinite(item.timeSeconds) && item.timeSeconds > 0)) {
+      errors.push(`${at}: timeSeconds must be a positive number`);
+    }
+    if (item.difficulty !== undefined && !(Number.isInteger(item.difficulty) && item.difficulty >= 1 && item.difficulty <= 3)) {
+      errors.push(`${at}: difficulty must be an integer 1-3`);
+    }
     if (!isNonEmptyString(item.track)) errors.push(`${at}: track must be a non-empty string`);
     if (!isNonEmptyString(item.prompt)) errors.push(`${at}: prompt must be a non-empty string`);
     if (item.code !== undefined && item.code !== null && typeof item.code !== 'string') errors.push(`${at}: code must be a string or null`);

@@ -167,6 +167,29 @@ test('validator refuses schema-invalid packs (schemaVersion, null title)', () =>
   assert.ok(validatePack(badTitle).some(e => e.includes('title')));
 });
 
+test('a failed boss is completable today even when the only miss is queued for tomorrow', () => {
+  const storage = memStorage();
+  // 4/5 run: the one miss enters the review queue due in 1 day.
+  runLearn(onsitePack, [{ correct: true }, { correct: true }, { correct: true }, { correct: true }, { correct: false }], storage);
+  assert.equal(dueReviewIds(storage, 'client-simulation', clock).length, 0); // nothing due today
+  const boss = new Session(onsitePack, { mode: 'boss', storage, now, rand: () => 0.42 });
+  boss.start();
+  const item = boss.currentItem;
+  boss.submit(item.choices.find(c => c.id !== item.answerId).id);
+  boss.advance();
+  assert.equal(bossAttemptAllowed(storage, 'client-simulation').allowed, false);
+  const due = dueReviewIds(storage, 'client-simulation', clock);
+  assert.ok(due.length > 0, 'a review cycle must be completable the same day');
+});
+
+test('validator refuses unknown types, numeric ids, string budgets, and null items', () => {
+  const mutate = (fn) => { const p = JSON.parse(JSON.stringify(codePack)); fn(p); return validatePack(p); };
+  assert.ok(mutate(p => { p.items[0].type = 'essay'; }).some(e => e.includes('type')));
+  assert.ok(mutate(p => { p.items[0].id = 42; }).some(e => e.includes('id')));
+  assert.ok(mutate(p => { p.items[0].timeSeconds = '120'; }).some(e => e.includes('timeSeconds')));
+  assert.ok(mutate(p => { p.items[0] = null; }).length > 0);
+});
+
 test('summary reports per-track accuracy alongside the run gate', () => {
   const s = runLearn(codePack, [{ correct: true }, { correct: true }, { correct: false }, { correct: true }, { correct: false }], memStorage());
   const sum = s.summary();

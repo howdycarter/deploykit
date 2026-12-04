@@ -151,12 +151,14 @@ export class Session {
       delete progress.bossLock;
     } else if (recs.some(r => r.status !== 'pending')) {
       progress.bossLock = { failedAt: this.now(), reviewCyclesCompletedAtLock: progress.reviewCyclesCompleted || 0 };
-      // Guarantee the required review cycle is always completable: if the
-      // learner has nothing due, the boss item itself enters the review
-      // queue, due now (Requirement 4.3 + Requirement 5.1).
-      const hasDue = Object.keys(progress.review || {}).length > 0;
-      if (!hasDue) {
-        for (const item of this.items) progress.review[item.id] = { dueAt: this.now(), stage: 0 };
+      // Guarantee the required review cycle is always completable TODAY:
+      // an item queued for tomorrow does not unblock a retry, so if
+      // nothing is due right now, the boss item itself enters the queue
+      // due now (Requirement 4.3 + Requirement 5.1).
+      const nowMs = this.now();
+      const hasDueNow = Object.values(progress.review || {}).some(r => r.dueAt <= nowMs);
+      if (!hasDueNow) {
+        for (const item of this.items) progress.review[item.id] = { dueAt: nowMs, stage: 0 };
       }
     }
     this._saveProgress(progress);

@@ -64,6 +64,12 @@ function renderHome(app) {
   const saved = Session.restore(app.pack, { mode: 'learn', storage, timersEnabled: app.timersEnabled });
   const resumable = saved && !saved._advancedPastEnd && saved.state !== 'briefing'
     ? saved : null;
+  const savedBoss = Session.restore(app.pack, { mode: 'boss', storage, timersEnabled: app.timersEnabled });
+  const resumableBoss = savedBoss && !savedBoss._advancedPastEnd && savedBoss.state !== 'briefing'
+    ? savedBoss : null;
+  const savedReview = Session.restore(app.pack, { mode: 'review', storage, timersEnabled: app.timersEnabled });
+  const resumableReview = savedReview && !savedReview._advancedPastEnd && savedReview.state !== 'briefing'
+    ? savedReview : null;
   const bossBtn = gate?.bossCleared
     ? `<p class="dk-status dk-status-good">Boss cleared. This track is complete — run it again any time.</p>`
     : gate?.unlocked
@@ -83,6 +89,8 @@ function renderHome(app) {
       Four of five unaided correct answers unlock the boss.</p>
       <button class="dk-btn dk-btn-primary" data-act="learn">${gate ? 'Start a fresh run' : 'Start the run'}</button>
       ${resumable ? `<button class="dk-btn" data-act="resume">Resume your run — challenge ${resumable.index + 1} of ${resumable.items.length}</button>` : ''}
+      ${resumableBoss ? `<button class="dk-btn" data-act="resume-boss">Resume the boss round</button>` : ''}
+      ${resumableReview ? `<button class="dk-btn" data-act="resume-review">Resume your review — item ${resumableReview.index + 1} of ${resumableReview.items.length}</button>` : ''}
       ${bossBtn}
       ${due.length ? `<button class="dk-btn" data-act="review">Review due: ${due.length} item${due.length > 1 ? 's' : ''}</button>` : ''}
     </div>
@@ -104,6 +112,16 @@ function renderHome(app) {
   if (resumeBtn) resumeBtn.addEventListener('click', () => {
     app.session = resumable;
     if (resumable.state === 'feedback') renderFeedback(app); else renderChallenge(app);
+  });
+  const resumeBossBtn = main.querySelector('[data-act="resume-boss"]');
+  if (resumeBossBtn) resumeBossBtn.addEventListener('click', () => {
+    app.session = resumableBoss;
+    if (resumableBoss.state === 'feedback') renderFeedback(app); else renderChallenge(app);
+  });
+  const resumeReviewBtn = main.querySelector('[data-act="resume-review"]');
+  if (resumeReviewBtn) resumeReviewBtn.addEventListener('click', () => {
+    app.session = resumableReview;
+    if (resumableReview.state === 'feedback') renderFeedback(app); else renderChallenge(app);
   });
   const bb = main.querySelector('[data-act="boss"]');
   if (bb) bb.addEventListener('click', () => startSession(app, 'boss'));
@@ -203,10 +221,7 @@ function renderChallenge(app) {
     e.preventDefault();
     // Deadline is enforced at submit, not only on the 250 ms timer tick:
     // an answer that arrives after expiry is a timeout, never a score.
-    if (app.deadline && !app.paused && Date.now() >= app.deadline) {
-      if (s.timeout()) renderFeedback(app);
-      return;
-    }
+    if (app.expireIfNeeded && app.expireIfNeeded()) return;
     const picked = form.querySelector('input[name="choice"]:checked');
     const live = main.querySelector('[data-live]');
     if (!picked) { live.textContent = 'Pick an answer first.'; return; }
@@ -232,7 +247,20 @@ function startTimer(app, main, budgetMs) {
   };
   tick();
   app.timerId = setInterval(tick, 250);
+  // Expiry wins over every timer control: once the deadline has passed,
+  // the attempt is a timeout, and no control may push the deadline back
+  // into the future to let a late answer score.
+  const expireIfNeeded = () => {
+    if (app.deadline && !app.paused && Date.now() >= app.deadline) {
+      stopTimer(app);
+      if (app.session.timeout()) { live.textContent = 'Time expired — recorded as unanswered, not wrong.'; renderFeedback(app); }
+      return true;
+    }
+    return false;
+  };
+  app.expireIfNeeded = expireIfNeeded;
   main.querySelector('[data-act="pause"]').addEventListener('click', (e) => {
+    if (expireIfNeeded()) return;
     if (!app.paused) {
       app.remainingMs = Math.max(0, app.deadline - Date.now());
       clearInterval(app.timerId); app.timerId = null; app.paused = true;
@@ -246,6 +274,7 @@ function startTimer(app, main, budgetMs) {
     }
   });
   main.querySelector('[data-act="extend"]').addEventListener('click', () => {
+    if (expireIfNeeded()) return;
     // Timing is adjustable (WCAG 2.2.1): extend by 30s, paused or running.
     if (app.paused) { app.remainingMs = (app.remainingMs || 0) + 30000; text.textContent = 'Timer paused — 30 seconds added.'; }
     else { app.deadline += 30000; tick(); }
