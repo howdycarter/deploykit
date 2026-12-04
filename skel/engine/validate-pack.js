@@ -3,11 +3,16 @@
 // pack-validation agent hook (.kiro/hooks/pack-validation.kiro.hook), and by
 // the test suite. Usage as a CLI: node skel/engine/validate-pack.js <pack.json>
 
+const isNonEmptyString = (v) => typeof v === 'string' && v.length > 0;
+
 export function validatePack(pack) {
   const errors = [];
   if (!pack || typeof pack !== 'object') return ['pack: not an object'];
-  for (const field of ['schemaVersion', 'packId', 'packVersion', 'appId', 'title']) {
-    if (pack[field] === undefined || pack[field] === '') errors.push(`pack: missing ${field}`);
+  // The pack contract is skel/pack-schema.json; enforce its core types here
+  // so a schema-invalid pack is refused, not merely an incomplete one.
+  if (pack.schemaVersion !== 1) errors.push(`pack: schemaVersion must be exactly 1, got ${JSON.stringify(pack.schemaVersion)}`);
+  for (const field of ['packId', 'packVersion', 'appId', 'title']) {
+    if (!isNonEmptyString(pack[field])) errors.push(`pack: ${field} must be a non-empty string`);
   }
   if (!Array.isArray(pack.items) || pack.items.length === 0) {
     errors.push('pack: items must be a non-empty array');
@@ -22,23 +27,24 @@ export function validatePack(pack) {
     ids.add(item.id);
     if (!['core', 'boss'].includes(item.role)) errors.push(`${at}: role must be core|boss`);
     if (item.role === 'boss') bossCount += 1;
-    if (!item.type) errors.push(`${at}: missing type`);
-    if (!item.track) errors.push(`${at}: missing track`);
-    if (!item.prompt) errors.push(`${at}: missing prompt`);
+    if (!isNonEmptyString(item.type)) errors.push(`${at}: type must be a non-empty string`);
+    if (!isNonEmptyString(item.track)) errors.push(`${at}: track must be a non-empty string`);
+    if (!isNonEmptyString(item.prompt)) errors.push(`${at}: prompt must be a non-empty string`);
+    if (item.code !== undefined && item.code !== null && typeof item.code !== 'string') errors.push(`${at}: code must be a string or null`);
     if (!Array.isArray(item.choices) || item.choices.length < 2) {
       errors.push(`${at}: needs at least 2 choices`);
     } else {
       const cids = new Set();
       for (const c of item.choices) {
-        if (!c.id || !c.text) errors.push(`${at}: every choice needs id and text`);
+        if (!isNonEmptyString(c.id) || !isNonEmptyString(c.text)) errors.push(`${at}: every choice needs a non-empty string id and text`);
         if (cids.has(c.id)) errors.push(`${at}: duplicate choice id ${c.id}`);
         cids.add(c.id);
       }
       if (!cids.has(item.answerId)) errors.push(`${at}: answerId ${item.answerId} is not one of the choices`);
     }
-    if (!item.hint) errors.push(`${at}: missing hint (every challenge carries at least one)`);
-    if (!item.explanation) errors.push(`${at}: missing explanation`);
-    if (!item.sourceId) errors.push(`${at}: missing sourceId (provenance is required)`);
+    if (!isNonEmptyString(item.hint)) errors.push(`${at}: hint must be a non-empty string (every challenge carries at least one)`);
+    if (!isNonEmptyString(item.explanation)) errors.push(`${at}: explanation must be a non-empty string`);
+    if (!isNonEmptyString(item.sourceId)) errors.push(`${at}: sourceId must be a non-empty string (provenance is required)`);
   }
   if (bossCount !== 1) errors.push(`pack: exactly one boss item required, found ${bossCount}`);
   return errors;

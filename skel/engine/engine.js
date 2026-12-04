@@ -134,8 +134,32 @@ export class Session {
     rec.xp = this._xpFor(item, rec);
     this._transition('submit');
     this._transition('reveal-feedback');
+    if (this.mode === 'boss') this._recordBossOutcome();
     this._save();
     return true;
+  }
+
+  // The boss outcome is recorded the moment the boss answer lands — not at
+  // debrief time — so a refresh from the feedback screen cannot reopen a
+  // retry the rules have closed (Requirement 4.3).
+  _recordBossOutcome() {
+    const progress = this._loadProgress();
+    const recs = this.items.map(i => this.records[i.id]);
+    const cleared = recs.length > 0 && recs.every(r => r.status === 'correct' && !r.assisted);
+    if (cleared) {
+      progress.gate = { ...(progress.gate || {}), bossCleared: true, updatedAt: this.now() };
+      delete progress.bossLock;
+    } else if (recs.some(r => r.status !== 'pending')) {
+      progress.bossLock = { failedAt: this.now(), reviewCyclesCompletedAtLock: progress.reviewCyclesCompleted || 0 };
+      // Guarantee the required review cycle is always completable: if the
+      // learner has nothing due, the boss item itself enters the review
+      // queue, due now (Requirement 4.3 + Requirement 5.1).
+      const hasDue = Object.keys(progress.review || {}).length > 0;
+      if (!hasDue) {
+        for (const item of this.items) progress.review[item.id] = { dueAt: this.now(), stage: 0 };
+      }
+    }
+    this._saveProgress(progress);
   }
 
   timeout() {
@@ -147,6 +171,7 @@ export class Session {
     rec.elapsedMs = this.now() - (rec.startedAt ?? this.now());
     this._transition('timeout');
     this._transition('reveal-feedback');
+    if (this.mode === 'boss') this._recordBossOutcome();
     this._save();
     return true;
   }
@@ -195,14 +220,7 @@ export class Session {
       this._saveProgress(progress);
     }
     if (this.mode === 'boss') {
-      const progress = this._loadProgress();
-      const s = this.summary();
-      if (s.bossCleared) {
-        progress.gate = { ...(progress.gate || {}), bossCleared: true, updatedAt: this.now() };
-      } else {
-        progress.bossLock = { failedAt: this.now(), reviewCyclesCompletedAtLock: progress.reviewCyclesCompleted || 0 };
-      }
-      this._saveProgress(progress);
+      this._recordBossOutcome(); // idempotent; already recorded at submit/timeout
     }
     if (this.mode === 'review') {
       const progress = this._loadProgress();
@@ -243,6 +261,20 @@ export class Session {
     };
     if (this.mode === 'learn') out.gateUnlocked = this.items.length > 0 && (unaidedCorrect / this.items.length) >= GATE_THRESHOLD;
     if (this.mode === 'boss') out.bossCleared = correct === this.items.length && recs.every(r => !r.assisted);
+    // Per-track accuracy (Requirement 3.4), reported alongside the run gate.
+    // Per the design: track accuracy = unaided correct / unaided attempted.
+    out.perTrack = {};
+    for (const item of this.items) {
+      const r = this.records[item.id];
+      const t = out.perTrack[item.track] || (out.perTrack[item.track] = { correct: 0, total: 0, unaidedCorrect: 0, unaidedAttempted: 0, accuracy: 0 });
+      t.total += 1;
+      if (r.status === 'correct') t.correct += 1;
+      if (!r.assisted && r.status !== 'pending') {
+        t.unaidedAttempted += 1;
+        if (r.status === 'correct') t.unaidedCorrect += 1;
+      }
+      t.accuracy = t.unaidedAttempted ? Math.min(1, Math.max(0, t.unaidedCorrect / t.unaidedAttempted)) : 0;
+    }
     return out;
   }
 

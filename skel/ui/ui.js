@@ -59,6 +59,11 @@ function renderHome(app) {
   const due = dueReviewIds(storage, app.config.appId);
   const gate = progress.gate;
   const bossLock = bossAttemptAllowed(storage, app.config.appId);
+  // An in-progress run survives a refresh: offer to resume it where it left
+  // off (position, answers, and assisted flags are all in the saved session).
+  const saved = Session.restore(app.pack, { mode: 'learn', storage, timersEnabled: app.timersEnabled });
+  const resumable = saved && !saved._advancedPastEnd && saved.state !== 'briefing'
+    ? saved : null;
   const bossBtn = gate?.bossCleared
     ? `<p class="dk-status dk-status-good">Boss cleared. This track is complete — run it again any time.</p>`
     : gate?.unlocked
@@ -77,9 +82,11 @@ function renderHome(app) {
       teaches, it still scores half XP, but it never counts toward the boss gate.
       Four of five unaided correct answers unlock the boss.</p>
       <button class="dk-btn dk-btn-primary" data-act="learn">${gate ? 'Start a fresh run' : 'Start the run'}</button>
+      ${resumable ? `<button class="dk-btn" data-act="resume">Resume your run — challenge ${resumable.index + 1} of ${resumable.items.length}</button>` : ''}
       ${bossBtn}
       ${due.length ? `<button class="dk-btn" data-act="review">Review due: ${due.length} item${due.length > 1 ? 's' : ''}</button>` : ''}
     </div>
+    ${app.config.about ? `<div class="dk-card"><h2>About this app</h2><p>${esc(app.config.about)}</p></div>` : ''}
     <div class="dk-card">
       <h2>Settings</h2>
       <label class="dk-check"><input type="checkbox" data-set="timers" ${app.timersEnabled ? 'checked' : ''}>
@@ -93,6 +100,11 @@ function renderHome(app) {
     storage.write(`deploykit.${app.config.appId}.timers`, app.timersEnabled ? 'on' : 'off');
   });
   main.querySelector('[data-act="learn"]').addEventListener('click', () => startSession(app, 'learn'));
+  const resumeBtn = main.querySelector('[data-act="resume"]');
+  if (resumeBtn) resumeBtn.addEventListener('click', () => {
+    app.session = resumable;
+    if (resumable.state === 'feedback') renderFeedback(app); else renderChallenge(app);
+  });
   const bb = main.querySelector('[data-act="boss"]');
   if (bb) bb.addEventListener('click', () => startSession(app, 'boss'));
   const rb = main.querySelector('[data-act="review"]');
@@ -101,6 +113,17 @@ function renderHome(app) {
 }
 
 function startSession(app, mode) {
+  // The boss lock (Requirement 4.3) is enforced at the door, not just shown:
+  // a failed boss cannot be retried from any screen until a review cycle
+  // has been completed.
+  if (mode === 'boss' && !bossAttemptAllowed(storage, app.config.appId).allowed) {
+    renderHome(app);
+    return;
+  }
+  if (mode === 'review' && dueReviewIds(storage, app.config.appId).length === 0) {
+    renderHome(app);
+    return;
+  }
   Session.clearSession(storage, app.config.appId, mode);
   const opts = { mode, storage, timersEnabled: app.timersEnabled };
   if (mode === 'review') opts.itemIds = dueReviewIds(storage, app.config.appId);
@@ -152,6 +175,7 @@ function renderChallenge(app) {
       ${budget ? `<div class="dk-timer" data-timer>
           <span data-timer-text role="timer"></span>
           <button type="button" class="dk-btn dk-btn-sm" data-act="pause">Pause timer</button>
+          <button type="button" class="dk-btn dk-btn-sm" data-act="extend">Add 30 seconds</button>
           <button type="button" class="dk-btn dk-btn-sm" data-act="timeroff">Turn timer off</button>
         </div>` : ''}
       <p class="dk-live" aria-live="polite" data-live></p>
@@ -177,6 +201,12 @@ function renderChallenge(app) {
   });
   form.addEventListener('submit', (e) => {
     e.preventDefault();
+    // Deadline is enforced at submit, not only on the 250 ms timer tick:
+    // an answer that arrives after expiry is a timeout, never a score.
+    if (app.deadline && !app.paused && Date.now() >= app.deadline) {
+      if (s.timeout()) renderFeedback(app);
+      return;
+    }
     const picked = form.querySelector('input[name="choice"]:checked');
     const live = main.querySelector('[data-live]');
     if (!picked) { live.textContent = 'Pick an answer first.'; return; }
@@ -214,6 +244,11 @@ function startTimer(app, main, budgetMs) {
       app.timerId = setInterval(tick, 250);
       tick();
     }
+  });
+  main.querySelector('[data-act="extend"]').addEventListener('click', () => {
+    // Timing is adjustable (WCAG 2.2.1): extend by 30s, paused or running.
+    if (app.paused) { app.remainingMs = (app.remainingMs || 0) + 30000; text.textContent = 'Timer paused — 30 seconds added.'; }
+    else { app.deadline += 30000; tick(); }
   });
   main.querySelector('[data-act="timeroff"]').addEventListener('click', () => {
     stopTimer(app);
@@ -266,11 +301,14 @@ function renderDebrief(app) {
   const sum = s.summary();
   const progress = Session.loadProgress(storage, app.config.appId);
   document.title = `${app.config.title} — Debrief — DeployKit`;
+  const bossLock = bossAttemptAllowed(storage, app.config.appId);
   let gateHtml = '';
   if (s.mode === 'learn') {
     gateHtml = sum.gateUnlocked
-      ? `<p class="dk-status dk-status-good"><strong>Boss unlocked:</strong> ${sum.unaidedCorrect} of ${sum.total} unaided — that clears the 80% gate.</p>
-         <button class="dk-btn dk-btn-boss" data-act="boss">Face the boss</button>`
+      ? (bossLock.allowed
+        ? `<p class="dk-status dk-status-good"><strong>Boss unlocked:</strong> ${sum.unaidedCorrect} of ${sum.total} unaided — that clears the 80% gate.</p>
+           <button class="dk-btn dk-btn-boss" data-act="boss">Face the boss</button>`
+        : `<p class="dk-status dk-status-good"><strong>Boss gate cleared</strong> (${sum.unaidedCorrect} of ${sum.total} unaided), but a failed boss attempt is waiting on one spaced-review cycle before the next attempt.</p>`)
       : `<p class="dk-status"><strong>Boss still locked:</strong> ${sum.unaidedCorrect} of ${sum.total} unaided. You need ${Math.ceil(0.8 * sum.total)} — missed and assisted items are in your review queue for tomorrow.</p>`;
   } else if (s.mode === 'boss') {
     gateHtml = sum.bossCleared
@@ -297,6 +335,18 @@ function renderDebrief(app) {
     </div>
     ${gateHtml}
     ${calib}
+    <div class="dk-card"><h2>By track</h2><ul>
+      ${Object.entries(sum.perTrack).map(([track, t]) => `<li>${esc(track)}: ${t.correct}/${t.total} correct (${Math.round(t.accuracy * 100)}%)</li>`).join('')}
+    </ul></div>
+    ${s.mode !== 'review' ? `<form class="dk-card" data-selfrating>
+      <h2>Before you go: rate the run</h2>
+      <p>Overall, how confident were you across this run? The engine pairs this with your actual accuracy — that pairing is the calibration record.</p>
+      <div class="dk-conf" role="radiogroup" aria-label="Overall confidence for this run">
+      ${CONFIDENCE.map(c => `<label class="dk-choice dk-choice-sm"><input type="radio" name="selfrating" value="${c.level}"><span>${c.label}</span></label>`).join('')}
+      </div>
+      <button class="dk-btn" type="submit">Save my rating</button>
+      <p class="dk-live" aria-live="polite" data-sr-live></p>
+    </form>` : ''}
     ${reviewDue ? `<div class="dk-card"><h2>Spaced review queue</h2><ul>${reviewDue}</ul></div>` : ''}
     <div class="dk-actions">
       <button class="dk-btn dk-btn-primary" data-act="home">Back to the start</button>
@@ -306,7 +356,20 @@ function renderDebrief(app) {
   app.root.append(main);
   focusHeading(main);
   main.querySelector('[data-act="home"]').addEventListener('click', () => renderHome(app));
-  main.querySelector('[data-act="again"]').addEventListener('click', () => startSession(app, s.mode === 'boss' ? 'learn' : s.mode));
+  // "Run it again" always means a fresh learn run — restarting a review
+  // with nothing due is not a state the engine accepts.
+  main.querySelector('[data-act="again"]').addEventListener('click', () => startSession(app, 'learn'));
+  const srForm = main.querySelector('[data-selfrating]');
+  if (srForm) srForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const picked = srForm.querySelector('input[name="selfrating"]:checked');
+    const live = srForm.querySelector('[data-sr-live]');
+    if (!picked) { live.textContent = 'Pick a rating first.'; return; }
+    const p = Session.loadProgress(storage, app.config.appId);
+    p.calibration = { rating: Number(picked.value), accuracy: sum.accuracy, mode: s.mode, at: Date.now() };
+    storage.write(`deploykit.${app.config.appId}.progress`, JSON.stringify(p));
+    live.textContent = `Saved: you rated the run ${CONF_WORD[picked.value]} against ${Math.round(sum.accuracy * 100)}% accuracy.`;
+  });
   const bb = main.querySelector('[data-act="boss"]');
   if (bb) bb.addEventListener('click', () => startSession(app, 'boss'));
 }

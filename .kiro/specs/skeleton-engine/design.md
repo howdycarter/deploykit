@@ -72,3 +72,14 @@ Property-based tests pin the invariants: XP ≥ 0 always; accuracy ∈ [0, 1]; a
 - Unit + property-based tests for `scoring.js` and `machine.js` invariants.
 - Pack validation tests run against every shipped pack.
 - Manual accessibility verification per the steering file (keyboard walkthrough, reduced motion, 200% zoom) recorded in `tasks.md` before either app is called done.
+
+## Build decision (Dec 3, 2026) — gate denominator
+
+The shipped packs each define ONE run that mixes two corpus tracks (App 1:
+TypeScript + APIs & Systems; App 2: FDE Judgment + Interview Prep). The boss
+gate's denominator is the pack's core run — five items, four unaided correct
+unlocks — per the build plan's scope cut, because each app ships exactly one
+boss and the 4-of-5 boundary is the demonstrable form of the ≥80% rule.
+Per-track accuracy is still computed and reported separately (design formula:
+unaided correct / unaided attempted) in the engine summary and each app's
+debrief; it informs the learner without fragmenting the single gate.

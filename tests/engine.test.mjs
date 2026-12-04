@@ -126,6 +126,55 @@ test('missed and assisted items are scheduled for review tomorrow; reviews canno
   assert.equal(Session.loadProgress(storage, 'code-reading').gate.unlocked, gateBefore);
 });
 
+test('boss lock is written at submit time, before the debrief (refresh cannot reopen a retry)', () => {
+  const storage = memStorage();
+  runLearn(onsitePack, [{ correct: true }, { correct: true }, { correct: true }, { correct: true }, { correct: true }], storage);
+  const boss = new Session(onsitePack, { mode: 'boss', storage, now, rand: () => 0.42 });
+  boss.start();
+  const item = boss.currentItem;
+  boss.submit(item.choices.find(c => c.id !== item.answerId).id);
+  // Still on the feedback screen — no advance() — and the lock must already hold.
+  assert.equal(boss.state, 'feedback');
+  assert.equal(bossAttemptAllowed(storage, 'client-simulation').allowed, false);
+});
+
+test('a failed boss with nothing due queues the boss item for review, and one review cycle reopens the attempt', () => {
+  const storage = memStorage();
+  runLearn(onsitePack, [{ correct: true }, { correct: true }, { correct: true }, { correct: true }, { correct: true }], storage);
+  const boss = new Session(onsitePack, { mode: 'boss', storage, now, rand: () => 0.42 });
+  boss.start();
+  const item = boss.currentItem;
+  boss.submit(item.choices.find(c => c.id !== item.answerId).id);
+  boss.advance();
+  const due = dueReviewIds(storage, 'client-simulation', clock);
+  assert.ok(due.includes(item.id), 'boss item should be due for review immediately');
+  const review = new Session(onsitePack, { mode: 'review', itemIds: due, storage, now, rand: () => 0.42 });
+  review.start();
+  while (!review._advancedPastEnd) {
+    const ri = review.currentItem;
+    review.submit(ri.answerId);
+    review.advance();
+  }
+  assert.equal(bossAttemptAllowed(storage, 'client-simulation').allowed, true);
+});
+
+test('validator refuses schema-invalid packs (schemaVersion, null title)', () => {
+  const badVersion = JSON.parse(JSON.stringify(codePack));
+  badVersion.schemaVersion = 2;
+  assert.ok(validatePack(badVersion).some(e => e.includes('schemaVersion')));
+  const badTitle = JSON.parse(JSON.stringify(codePack));
+  badTitle.title = null;
+  assert.ok(validatePack(badTitle).some(e => e.includes('title')));
+});
+
+test('summary reports per-track accuracy alongside the run gate', () => {
+  const s = runLearn(codePack, [{ correct: true }, { correct: true }, { correct: false }, { correct: true }, { correct: false }], memStorage());
+  const sum = s.summary();
+  assert.equal(sum.perTrack['TypeScript'].total, 3);
+  assert.equal(sum.perTrack['APIs & Systems'].total, 2);
+  assert.ok(Math.abs(sum.perTrack['TypeScript'].accuracy - 2 / 3) < 1e-9);
+});
+
 test('property: random play sequences never break the invariants', () => {
   // Deterministic PRNG so failures reproduce.
   let seed = 1234567;
